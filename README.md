@@ -155,12 +155,6 @@ docker build -t iot-analytics:local .
 docker images iot-analytics:local
 ```
 
-Образ собирается в несколько этапов:
-
-- Сборщик: `golang:1.26-alpine`, `CGO_ENABLED=0`, `-trimpath`, `-ldflags="-s -w"`.
-- Runtime: `alpine:3.20` только с CA-сертификатами и `wget`.
-- Пользователь без root `10001:10001`, совместимость с read-only файловой системой, встроенный healthcheck.
-
 Измеренный размер: **35 MB**.
 
 ## Развертывание в Kubernetes
