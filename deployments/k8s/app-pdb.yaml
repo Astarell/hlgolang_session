@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: iot-analytics
+  namespace: simple-service
+  labels:
+    app.kubernetes.io/name: iot-analytics
+    app.kubernetes.io/part-of: iot-analytics
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: iot-analytics
+      app.kubernetes.io/component: api

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: iot-analytics
+  namespace: simple-service
+  labels:
+    app.kubernetes.io/name: iot-analytics
+    app.kubernetes.io/component: api
+    app.kubernetes.io/part-of: iot-analytics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: iot-analytics
+    app.kubernetes.io/component: api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

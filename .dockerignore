@@ -1,0 +1,13 @@
+.git
+.gitignore
+.tools
+docs
+deployments
+observability
+loadtest
+scripts
+*.md
+coverage.out
+*.exe
+bin
+tmp

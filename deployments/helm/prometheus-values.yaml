@@ -1,0 +1,117 @@
+alertmanager:
+  enabled: true
+  config:
+    global:
+      resolve_timeout: 5m
+    route:
+      receiver: iot-webhook
+      group_by:
+        - alertname
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 1h
+    receivers:
+      - name: iot-webhook
+        webhook_configs:
+          - url: http://iot-analytics.simple-service.svc.cluster.local/api/v1/alerts
+            send_resolved: true
+
+serverFiles:
+  alerts:
+    groups:
+      - name: iot-analytics
+        rules:
+          - alert: IoTAnomalyBurst
+            expr: sum(increase(iot_anomalies_total[1m])) > 5
+            for: 30s
+            labels:
+              severity: warning
+              team: iot
+            annotations:
+              summary: More than 5 anomalies per minute
+              description: The service detected {{ $value }} anomalies in the last minute.
+          - alert: IoTHighLatency
+            expr: histogram_quantile(0.95, sum by (le) (rate(iot_http_request_duration_seconds_bucket{route="POST /metrics"}[5m]))) > 0.05
+            for: 2m
+            labels:
+              severity: warning
+              team: iot
+            annotations:
+              summary: Ingest p95 latency above 50 ms
+              description: The ingest p95 latency is {{ $value }} seconds.
+          - alert: IoTHighErrorRate
+            expr: sum(rate(iot_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(iot_http_requests_total[5m])), 0.001) > 0.01
+            for: 2m
+            labels:
+              severity: critical
+              team: iot
+            annotations:
+              summary: HTTP 5xx error rate above 1 percent
+              description: The service 5xx error ratio is {{ $value }}.
+          - alert: IoTServiceDown
+            expr: up{job="iot-service"} == 0
+            for: 1m
+            labels:
+              severity: critical
+              team: iot
+            annotations:
+              summary: IoT analytics service is down
+              description: Prometheus cannot scrape the service.
+          - alert: IoTRedisErrors
+            expr: sum(rate(iot_redis_operations_total{result="error"}[5m])) > 0.1
+            for: 2m
+            labels:
+              severity: warning
+              team: iot
+            annotations:
+              summary: Redis operations are failing
+              description: The service reports {{ $value }} failed Redis operations per second.
+
+extraScrapeConfigs: |
+  - job_name: iot-service
+    metrics_path: /metrics
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names:
+            - simple-service
+    relabel_configs:
+      - source_labels:
+          - __meta_kubernetes_pod_label_app_kubernetes_io_name
+        regex: iot-analytics
+        action: keep
+      - source_labels:
+          - __meta_kubernetes_pod_container_port_number
+        regex: "8080"
+        action: keep
+      - source_labels:
+          - __meta_kubernetes_pod_name
+        target_label: pod
+      - source_labels:
+          - __meta_kubernetes_namespace
+        target_label: namespace
+
+server:
+  retention: 6h
+  persistentVolume:
+    enabled: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+  global:
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    evaluation_interval: 5s
+
+prometheus-pushgateway:
+  enabled: false
+
+kube-state-metrics:
+  enabled: true
+
+prometheus-node-exporter:
+  enabled: false

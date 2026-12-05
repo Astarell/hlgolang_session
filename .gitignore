@@ -1,0 +1,9 @@
+.tools/
+bin/
+tmp/
+coverage.out
+*.exe
+*.test
+*.prof
+
+docs/
